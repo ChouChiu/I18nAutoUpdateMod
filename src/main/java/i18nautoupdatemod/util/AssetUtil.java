@@ -4,6 +4,7 @@ import i18nautoupdatemod.core.ModConfig;
 import i18nautoupdatemod.entity.AssetSource;
 
 import java.io.ByteArrayOutputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -13,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -30,6 +32,7 @@ public final class AssetUtil {
             "https://github.com/CFPAOrg/Minecraft-Mod-Language-Package/releases/download/autobuild/";
     static final String CFPA_ASSET_ROOT = "http://downloader1.meitangdehulu.com:22943/";
     static final String COMMUNITY_MIRROR_ROOT = "http://8.137.167.65:64684/";
+    static final String BMCL_ASSET_ROOT = "https://bmclapi2.bangbang93.com/mirrors/i18n-update-mod/";
     static final String AUTOMERGE_ASSET_ROOT =
             "https://github.com/ChouChiu/CFPA-AutoMerge/releases/download/automerge/";
     static final String AUTOMERGE_SOURCE_NAME = "AutoMerge";
@@ -49,7 +52,14 @@ public final class AssetUtil {
         roots.add(new SourceRoot(ModConfig.SOURCE_GITHUB, GITHUB_ASSET_ROOT, false));
         roots.add(new SourceRoot(ModConfig.SOURCE_CFPA, CFPA_ASSET_ROOT, true));
         roots.add(new SourceRoot(ModConfig.SOURCE_COMMUNITY, COMMUNITY_MIRROR_ROOT, true));
+        roots.add(new SourceRoot(ModConfig.SOURCE_BMCL, BMCL_ASSET_ROOT, true));
         return roots;
+    }
+
+    public static List<String> resolvePerModRoots(ModConfig config) {
+        return ModConfig.SOURCE_CFPA.equals(config.normalizedDefaultSource())
+                ? Arrays.asList(CFPA_ASSET_ROOT, BMCL_ASSET_ROOT)
+                : Arrays.asList(BMCL_ASSET_ROOT, CFPA_ASSET_ROOT);
     }
 
     public static List<AssetSource> resolveSources(String fileName, String checksumFileName) {
@@ -268,11 +278,15 @@ public final class AssetUtil {
     }
 
     public static void download(String url, Path localFile) throws IOException {
+        download(url, localFile, MAX_DOWNLOAD_BYTES);
+    }
+
+    public static void download(String url, Path localFile, long maxBytes) throws IOException {
         Log.info("Downloading: %s", url);
         HttpURLConnection connection = openConnection(url, CONNECT_TIMEOUT_MILLIS, READ_TIMEOUT_MILLIS);
-        try (InputStream input = response(connection, MAX_DOWNLOAD_BYTES);
+        try (InputStream input = response(connection, maxBytes);
              OutputStream output = Files.newOutputStream(localFile)) {
-            long bytes = StreamUtil.copyLimited(input, output, MAX_DOWNLOAD_BYTES);
+            long bytes = StreamUtil.copyLimited(input, output, maxBytes);
             long expectedBytes = connection.getContentLengthLong();
             if (expectedBytes >= 0 && bytes != expectedBytes) {
                 throw new IOException("Incomplete download from " + url);
@@ -286,7 +300,7 @@ public final class AssetUtil {
         return readChecksum(url, READ_TIMEOUT_MILLIS);
     }
 
-    private static String readChecksum(String url, int readTimeout) throws IOException {
+    public static String readChecksum(String url, int readTimeout) throws IOException {
         String value = getString(url, CONNECT_TIMEOUT_MILLIS, readTimeout).trim();
         if (!MD5.matcher(value).matches()) {
             throw new IOException("Invalid MD5 response from " + url);
@@ -294,7 +308,7 @@ public final class AssetUtil {
         return value;
     }
 
-    static String getString(String url, int connectTimeout, int readTimeout) throws IOException {
+    public static String getString(String url, int connectTimeout, int readTimeout) throws IOException {
         HttpURLConnection connection = openConnection(url, connectTimeout, readTimeout);
         try (InputStream input = response(connection, MAX_TEXT_BYTES)) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -307,6 +321,9 @@ public final class AssetUtil {
 
     private static InputStream response(HttpURLConnection connection, long maxBytes) throws IOException {
         int status = connection.getResponseCode();
+        if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+            throw new FileNotFoundException("HTTP 404 from " + connection.getURL());
+        }
         if (status != HttpURLConnection.HTTP_OK) {
             throw new IOException("HTTP " + status + " from " + connection.getURL());
         }

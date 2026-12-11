@@ -3,9 +3,18 @@
   "id": "i18nautoupdatemod",
   "version": "${version}",
   "environment": "client",
+  "languageAdapters": {
+    "i18nautoupdatemod_modmenu": "i18nautoupdatemod.fabricloader.modmenu.ModMenuAdapter"
+  },
   "entrypoints": {
     "client": [
       "i18nautoupdatemod.fabricloader.FabricLoaderMod"
+    ],
+    "modmenu": [
+      {
+        "adapter": "i18nautoupdatemod_modmenu",
+        "value": "config"
+      }
     ]
   },
   "name": "I18nAutoUpdateMod",

@@ -5,6 +5,7 @@ import i18nautoupdatemod.core.GameConfig;
 import i18nautoupdatemod.core.I18nConfig;
 import i18nautoupdatemod.core.ModConfig;
 import i18nautoupdatemod.core.LivePackActivation;
+import i18nautoupdatemod.core.PerModResourcePack;
 import i18nautoupdatemod.core.ResourcePack;
 import i18nautoupdatemod.core.ResourcePackConverter;
 import i18nautoupdatemod.entity.GameAssetDetail;
@@ -189,6 +190,13 @@ public final class I18nAutoUpdateMod {
             Log.debug("Local storage path: %s", storagePath);
 
             GameAssetDetail assets = I18nConfig.getAssetDetail(minecraftVersion, loader, config);
+            if (config.usePerModDownload()) {
+                new PerModResourcePack(storagePath.resolve("per-mod"), config).update(
+                        targetVersions(assets.downloads), modDomains, metaData,
+                        getResourcePackDescription(assets.downloads, false), convertedPackPath,
+                        (domain, rule) -> ModUtil.findTranslationIdentity(minecraftPath, domain, rule));
+                return;
+            }
             // Beta packs share file names with stable ones, so they need their own cache.
             Path cacheRoot = config.betaPack ? storagePath.resolve("beta") : storagePath;
             long updateGap = config.cacheTtlMillis();

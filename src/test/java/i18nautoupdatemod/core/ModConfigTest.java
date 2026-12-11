@@ -28,12 +28,14 @@ class ModConfigTest {
 
         assertTrue(config.forceBottom);
         assertFalse(config.betaPack);
+        assertFalse(config.usePerModDownload());
         assertNull(config.normalizedDefaultSource());
         assertEquals(10, config.initialTimeout);
         JsonObject written = read();
         assertTrue(written.get("forceBottom").getAsBoolean());
         assertEquals("auto", written.get("defaultSource").getAsString());
-        assertEquals(3, written.getAsJsonArray("mirrorPriority").size());
+        assertFalse(written.get("perModDownload").getAsBoolean());
+        assertEquals("BMCL", written.getAsJsonArray("mirrorPriority").get(3).getAsString());
     }
 
     @Test
@@ -50,6 +52,23 @@ class ModConfigTest {
         assertTrue(written.has("mirrorPriority"));
         assertTrue(written.has("initialTimeout"));
         assertEquals(42, written.get("customSetting").getAsInt());
+    }
+
+    @Test
+    void editingDoesNotWriteUntilSavedAndSaveKeepsUnknownFields() throws Exception {
+        String stored = "{\"customSetting\":42}";
+        write(stored);
+        ModConfig config = ModConfig.loadForEditing(minecraftPath);
+        assertEquals(stored, new String(Files.readAllBytes(file()), StandardCharsets.UTF_8));
+
+        config.perModDownload = true;
+        config.defaultSource = "BMCL";
+        config.save(minecraftPath);
+
+        assertEquals(42, read().get("customSetting").getAsInt());
+        ModConfig saved = ModConfig.load(minecraftPath);
+        assertTrue(saved.usePerModDownload());
+        assertEquals("BMCL", saved.normalizedDefaultSource());
     }
 
     @Test
@@ -70,11 +89,25 @@ class ModConfigTest {
         config.mirrorPriority = Arrays.asList("github", "unknown", "GitHub");
 
         assertEquals("Community Mirror", config.normalizedDefaultSource());
-        assertEquals(Arrays.asList("GitHub", "CFPA", "Community Mirror"),
+        assertEquals(Arrays.asList("GitHub", "CFPA", "Community Mirror", "BMCL"),
                 config.normalizedMirrorPriority());
 
         config.defaultSource = "nowhere";
         assertNull(config.normalizedDefaultSource());
+    }
+
+    @Test
+    void honorsExplicitPerModOptInAndKeepsFullArchiveOptions() throws Exception {
+        write("{\"perModDownload\":true}");
+        ModConfig config = ModConfig.load(minecraftPath);
+
+        assertTrue(config.usePerModDownload());
+        assertTrue(read().get("perModDownload").getAsBoolean());
+        config.betaPack = true;
+        assertFalse(config.usePerModDownload());
+        config.betaPack = false;
+        config.mergeLoaders = true;
+        assertFalse(config.usePerModDownload());
     }
 
     @Test

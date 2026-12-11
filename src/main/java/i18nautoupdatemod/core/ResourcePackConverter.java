@@ -7,11 +7,12 @@ import i18nautoupdatemod.entity.GameMetaData;
 import i18nautoupdatemod.util.FileUtil;
 import i18nautoupdatemod.util.Log;
 
-import java.io.InputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
@@ -25,12 +26,22 @@ public class ResourcePackConverter {
 
     private final List<Path> sourcePaths;
     private final Path resourcePackFile;
+    private final boolean generateMetadata;
 
     public ResourcePackConverter(List<ResourcePack> resourcePacks, Path resourcePackFile) {
-        this.sourcePaths = resourcePacks.stream()
+        this(resourcePacks.stream()
                 .map(ResourcePack::getCacheFile)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()), resourcePackFile, false);
+    }
+
+    static ResourcePackConverter forTranslations(List<Path> sources, Path resourcePackFile) {
+        return new ResourcePackConverter(new ArrayList<>(sources), resourcePackFile, true);
+    }
+
+    private ResourcePackConverter(List<Path> sourcePaths, Path resourcePackFile, boolean generateMetadata) {
+        this.sourcePaths = sourcePaths;
         this.resourcePackFile = resourcePackFile;
+        this.generateMetadata = generateMetadata;
     }
 
     public void convert(GameMetaData metaData, String description, Set<String> modDomains)
@@ -40,8 +51,14 @@ public class ResourcePackConverter {
             long remaining = PackArchive.MAX_EXPANDED_BYTES;
             try (ZipOutputStream output = new ZipOutputStream(
                     Files.newOutputStream(temporary), StandardCharsets.UTF_8)) {
+                if (generateMetadata) {
+                    written.add(PackArchive.METADATA);
+                    output.putNextEntry(new ZipEntry(PackArchive.METADATA));
+                    output.write(convertPackMeta(new JsonObject(), metaData, description));
+                    output.closeEntry();
+                }
                 for (Path sourcePath : sourcePaths) {
-                    Log.info("Converting: %s", sourcePath);
+                    Log.debug("Converting: %s", sourcePath);
                     try (PackArchive archive = PackArchive.open(sourcePath)) {
                         for (Enumeration<? extends ZipEntry> entries = archive.entries(); entries.hasMoreElements(); ) {
                             ZipEntry entry = entries.nextElement();
@@ -62,7 +79,7 @@ public class ResourcePackConverter {
                 }
             }
         });
-        Log.info("Converted resource pack: %s -> %s", sourcePaths, resourcePackFile);
+        Log.info("Converted %d archives into resource pack: %s", sourcePaths.size(), resourcePackFile);
     }
 
     private static boolean shouldInclude(String name, Set<String> modDomains) {

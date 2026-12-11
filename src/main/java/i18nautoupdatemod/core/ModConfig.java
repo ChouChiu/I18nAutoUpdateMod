@@ -30,8 +30,9 @@ public final class ModConfig {
     public static final String SOURCE_GITHUB = "GitHub";
     public static final String SOURCE_CFPA = "CFPA";
     public static final String SOURCE_COMMUNITY = "Community Mirror";
+    public static final String SOURCE_BMCL = "BMCL";
     private static final List<String> KNOWN_SOURCES =
-            Collections.unmodifiableList(Arrays.asList(SOURCE_GITHUB, SOURCE_CFPA, SOURCE_COMMUNITY));
+            Collections.unmodifiableList(Arrays.asList(SOURCE_GITHUB, SOURCE_CFPA, SOURCE_COMMUNITY, SOURCE_BMCL));
     public static final int DEFAULT_INITIAL_TIMEOUT_SECONDS = 10;
     public static final int DEFAULT_CACHE_TTL_HOURS = 24;
 
@@ -39,9 +40,10 @@ public final class ModConfig {
 
     public boolean forceBottom = true;
     public String defaultSource = SOURCE_AUTO;
-    public List<String> mirrorPriority = new ArrayList<>(Arrays.asList(SOURCE_CFPA, "Community", SOURCE_GITHUB));
+    public List<String> mirrorPriority = new ArrayList<>(Arrays.asList(SOURCE_CFPA, "Community", SOURCE_GITHUB, SOURCE_BMCL));
     public boolean betaPack = false;
     public boolean mergeLoaders = false;
+    public boolean perModDownload = false;
     public int initialTimeout = DEFAULT_INITIAL_TIMEOUT_SECONDS;
     public int cacheTtlHours = DEFAULT_CACHE_TTL_HOURS;
     public List<String> excludeMods = new ArrayList<>();
@@ -51,7 +53,38 @@ public final class ModConfig {
         return new ModConfig();
     }
 
+    public boolean usePerModDownload() {
+        return perModDownload && !betaPack && !mergeLoaders;
+    }
+
+    /** Saves settings edited in the game while preserving fields from other versions. */
+    public void save(Path minecraftPath) throws IOException {
+        Path file = minecraftPath.resolve("config").resolve(FILE_NAME);
+        JsonObject stored;
+        try {
+            stored = JsonParser.parseString(
+                    new String(Files.readAllBytes(file), StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (NoSuchFileException e) {
+            stored = new JsonObject();
+        } catch (JsonParseException | IllegalStateException e) {
+            throw new IOException("Invalid configuration: " + file, e);
+        }
+        for (Map.Entry<String, JsonElement> entry : GSON.toJsonTree(this).getAsJsonObject().entrySet()) {
+            stored.add(entry.getKey(), entry.getValue());
+        }
+        byte[] updated = GSON.toJson(stored).getBytes(StandardCharsets.UTF_8);
+        FileUtil.writeAtomically(file, temporary -> Files.write(temporary, updated));
+    }
+
     public static ModConfig load(Path minecraftPath) {
+        return load(minecraftPath, true);
+    }
+
+    public static ModConfig loadForEditing(Path minecraftPath) {
+        return load(minecraftPath, false);
+    }
+
+    private static ModConfig load(Path minecraftPath, boolean writeDefaults) {
         Path file = minecraftPath.resolve("config").resolve(FILE_NAME);
         JsonObject stored;
         try {
@@ -81,7 +114,7 @@ public final class ModConfig {
             return defaults();
         }
 
-        if (changed) {
+        if (changed && writeDefaults) {
             JsonObject updated = stored;
             try {
                 FileUtil.writeAtomically(file, temporary ->
@@ -171,6 +204,8 @@ public final class ModConfig {
             case "community":
             case "community mirror":
                 return SOURCE_COMMUNITY;
+            case "bmcl":
+                return SOURCE_BMCL;
             default:
                 return null;
         }

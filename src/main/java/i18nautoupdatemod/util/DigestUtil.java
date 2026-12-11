@@ -12,17 +12,22 @@ public final class DigestUtil {
     }
 
     public static String md5Hex(Path file) throws IOException {
-        try (InputStream is = Files.newInputStream(file)) {
-            MessageDigest dig = newMd5();
-
-            final byte[] buf = new byte[8192];
-
-            for (int read = is.read(buf); read != -1; read = is.read(buf)) {
-                dig.update(buf, 0, read);
-            }
-
-            return hexString(dig.digest());
+        try (InputStream input = Files.newInputStream(file)) {
+            return md5Hex(input, Long.MAX_VALUE);
         }
+    }
+
+    static String md5Hex(InputStream input, long limit) throws IOException {
+        MessageDigest digest = newMd5();
+        byte[] buffer = new byte[8192];
+        for (int count; (count = input.read(buffer)) != -1; ) {
+            if (count > limit) {
+                throw new IOException("Input exceeds digest size limit");
+            }
+            digest.update(buffer, 0, count);
+            limit -= count;
+        }
+        return hexString(digest.digest());
     }
 
     private static MessageDigest newMd5() {

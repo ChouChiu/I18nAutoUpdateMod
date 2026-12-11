@@ -12,6 +12,10 @@ java {
     targetCompatibility = JavaVersion.VERSION_1_8
 }
 
+// Only the 1.14/1.15 screen host needs to subclass a Minecraft class.
+// These signatures are a compile-time classpath and must not enter any JAR.
+val legacyMinecraftApi = sourceSets.create("legacyMinecraftApi")
+
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
     options.compilerArgs.add("-Xlint:-options")
@@ -30,8 +34,10 @@ tasks.shadowJar {
     archiveBaseName.set("I18nAutoUpdateMod")
     // Older Minecraft versions ship Gson releases without the APIs used by this mod.
     relocate("com.google.gson", "i18nautoupdatemod.shaded.gson")
+    relocate("org.tukaani.xz", "i18nautoupdatemod.shaded.xz")
     dependencies {
         include(dependency("com.google.code.gson:gson:.*"))
+        include(dependency("org.tukaani:xz:.*"))
     }
     exclude("LICENSE")
 }
@@ -55,6 +61,7 @@ configurations.compileClasspath {
 }
 
 dependencies {
+    compileOnly(legacyMinecraftApi.output)
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.3")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.3")
@@ -67,6 +74,7 @@ dependencies {
     compileOnly("net.neoforged:mergetool:2.0.0:api")
 
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation("org.tukaani:xz:1.10")
 
 }
 

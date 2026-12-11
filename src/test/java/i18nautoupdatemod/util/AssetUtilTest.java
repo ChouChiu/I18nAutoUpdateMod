@@ -103,6 +103,27 @@ class AssetUtilTest {
     }
 
     @Test
+    void bmclCanBePreferredOrOrderedAsAFullArchiveFallback() {
+        ModConfig config = ModConfig.defaults();
+        config.defaultSource = " bmcl ";
+        config.mirrorPriority = Arrays.asList("bmcl", "cfpa");
+
+        List<AssetSource> preferred = AssetUtil.resolveSources(
+                "Minecraft-Mod-Language-Modpack-1-20-Fabric.zip", "1.20-fabric.md5", config);
+        assertEquals("BMCL", preferred.get(0).name);
+        assertEquals("https://bmclapi2.bangbang93.com/mirrors/i18n-update-mod/"
+                        + "Minecraft-Mod-Language-Modpack-1-20-Fabric.zip",
+                preferred.get(0).fileUrl);
+        assertEquals("https://bmclapi2.bangbang93.com/mirrors/i18n-update-mod/1.20-fabric.md5",
+                preferred.get(0).checksumUrl);
+
+        config.defaultSource = "GitHub";
+        List<AssetSource> fallback = AssetUtil.resolveSources("pack.zip", "pack.md5", config);
+        assertEquals("GitHub", fallback.get(0).name);
+        assertEquals("BMCL", fallback.get(1).name);
+    }
+
+    @Test
     void betaPackPutsAutoMergeFirstAndKeepsStableFallback() {
         ModConfig config = ModConfig.defaults();
         config.defaultSource = "GitHub";

@@ -82,11 +82,15 @@ final class PackArchive implements AutoCloseable {
 
     static void validateDownload(Path path) throws IOException {
         try (PackArchive archive = open(path)) {
-            for (Enumeration<? extends ZipEntry> entries = archive.entries(); entries.hasMoreElements(); ) {
-                ZipEntry entry = entries.nextElement();
-                if (!entry.isDirectory() && !METADATA.equals(entry.getName())) {
-                    archive.copyEntry(entry, DISCARD, entry.getSize());
-                }
+            archive.validateEntries();
+        }
+    }
+
+    void validateEntries() throws IOException {
+        for (Enumeration<? extends ZipEntry> entries = entries(); entries.hasMoreElements(); ) {
+            ZipEntry entry = entries.nextElement();
+            if (!entry.isDirectory() && !METADATA.equals(entry.getName())) {
+                copyEntry(entry, DISCARD, entry.getSize());
             }
         }
     }
