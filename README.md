@@ -14,7 +14,7 @@
 - 默认下载整包后按本地模组生成汉化包，也可开启按模组下载，只获取匹配的翻译和基础字体修复
 - 整包模式在国内并发探测镜像源，在海外优先尝试 GitHub，遇到超时、404 或校验失败自动回退
 - 下载后检查 MD5 和 ZIP 结构，转换时限制展开大小并校验条目完整性，失败时保留已有可用文件
-- 根据当前游戏版本与 Loader 自动合并汉化资源，并生成适配当前版本的 `pack.mcmeta`（支持 1.6.1 到 26.3）。
+- 根据当前游戏版本与 Loader 自动合并汉化资源，并生成适配当前版本的 `pack.mcmeta`（支持 1.6.1 到 26.4）。
 - 默认自动将汉化包注册在资源包列表最底层，不与玩家自定义的材质包抢优先级。
 
 ## 安装与使用
@@ -26,7 +26,7 @@
 
 ## 兼容性
 
-- 游戏版本：Minecraft 1.6.1 至 26.3（具体版本见 [gradle.properties](https://github.com/ChouChiu/I18nAutoUpdateMod/blob/dev/gradle.properties)）
+- 游戏版本：Minecraft 1.6.1 至 26.4（具体版本见 [gradle.properties](https://github.com/ChouChiu/I18nAutoUpdateMod/blob/dev/gradle.properties)）
 - 模组加载器：MinecraftForge、NeoForge、Fabric、Quilt
 - Java 环境：模组字节码目标为 Java 8，运行时遵循对应 Minecraft 与 Loader 的 Java 要求。
 
@@ -97,7 +97,7 @@ Refactored from [CFPAOrg/I18nUpdateMod3](https://github.com/CFPAOrg/I18nUpdateMo
 - Builds a pack for local mods from full archives by default, with an option to download only matching translations and baseline font fixes
 - Full archive mode probes mainland China mirrors and prefers GitHub abroad, with fallback on timeout, 404, or checksum mismatch
 - Checks the MD5 and ZIP structure before replacing cached downloads, and checks entry integrity and expanded size during conversion
-- Dynamically merges language assets and generates the correct `pack.mcmeta` format for your Minecraft version (1.6.1 through 26.3).
+- Dynamically merges language assets and generates the correct `pack.mcmeta` format for your Minecraft version (1.6.1 through 26.4).
 - Placed at the bottom of the resource pack list by default, preserving custom texture pack priority.
 
 ### Installation
@@ -109,7 +109,7 @@ Client-side only; do not install on dedicated servers. On first launch without a
 
 ### Compatibility
 
-- Minecraft: 1.6.1 to 26.3 (see [gradle.properties](https://github.com/ChouChiu/I18nAutoUpdateMod/blob/dev/gradle.properties))
+- Minecraft: 1.6.1 to 26.4 (see [gradle.properties](https://github.com/ChouChiu/I18nAutoUpdateMod/blob/dev/gradle.properties))
 - Loaders: MinecraftForge, NeoForge, Fabric, and Quilt
 - Java: Targets Java 8 bytecode; runtime requirements depend on the selected Minecraft version and loader.
 

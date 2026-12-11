@@ -67,6 +67,9 @@ class I18nAutoUpdateModTest {
                 I18nAutoUpdateMod.resourcePackId("26.3", fileName));
         assertEquals(
                 "file/" + fileName,
+                I18nAutoUpdateMod.resourcePackId("26.4.1", fileName));
+        assertEquals(
+                "file/" + fileName,
                 I18nAutoUpdateMod.resourcePackId("1.13", fileName));
         assertEquals(
                 fileName,

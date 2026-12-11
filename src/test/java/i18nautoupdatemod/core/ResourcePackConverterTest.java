@@ -1,5 +1,6 @@
 package i18nautoupdatemod.core;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import i18nautoupdatemod.entity.GameMetaData;
@@ -65,6 +66,67 @@ class ResourcePackConverterTest {
         assertEquals(69, pack.get("min_format").getAsInt());
         assertEquals(75, pack.get("max_format").getAsInt());
         assertTrue(converted.has("overlays"));
+    }
+
+    @Test
+    void convertsLegacyOverlaysToMinMaxFormat() throws Exception {
+        String input = "{\"pack\":{\"description\":\"old\"},\"overlays\":{\"entries\":["
+                + "{\"directory\":\"overlay_1_21\",\"formats\":[69,75]},"
+                + "{\"directory\":\"overlay_26\",\"formats\":{"
+                + "\"min_inclusive\":84,\"max_inclusive\":104}}]}}";
+        GameMetaData metadata = new GameMetaData();
+        metadata.minFormat = 84;
+        metadata.maxFormat = 104;
+
+        JsonArray entries = convert(input, metadata)
+                .getAsJsonObject("overlays").getAsJsonArray("entries");
+        JsonObject first = entries.get(0).getAsJsonObject();
+        assertEquals("overlay_1_21", first.get("directory").getAsString());
+        assertEquals(69, first.get("min_format").getAsInt());
+        assertEquals(75, first.get("max_format").getAsInt());
+        assertFalse(first.has("formats"));
+        JsonObject second = entries.get(1).getAsJsonObject();
+        assertEquals(84, second.get("min_format").getAsInt());
+        assertEquals(104, second.get("max_format").getAsInt());
+        assertFalse(second.has("formats"));
+    }
+
+    @Test
+    void keepsLegacyOverlayFormatsWhileOldVersionsAreCovered() throws Exception {
+        String input = "{\"pack\":{\"description\":\"old\"},\"overlays\":{\"entries\":["
+                + "{\"directory\":\"overlay_1_21\",\"formats\":34},"
+                + "{\"directory\":\"overlay_26\",\"min_format\":[84,0],\"max_format\":104}]}}";
+        GameMetaData metadata = new GameMetaData();
+        metadata.minFormat = 84;
+        metadata.maxFormat = 104;
+
+        JsonArray entries = convert(input, metadata)
+                .getAsJsonObject("overlays").getAsJsonArray("entries");
+        JsonObject legacy = entries.get(0).getAsJsonObject();
+        assertEquals(34, legacy.get("min_format").getAsInt());
+        assertEquals(34, legacy.get("max_format").getAsInt());
+        assertEquals(34, legacy.get("formats").getAsInt());
+        JsonObject modern = entries.get(1).getAsJsonObject();
+        assertEquals(84, modern.get("min_format").getAsJsonArray().get(0).getAsInt());
+        assertEquals(104, modern.get("max_format").getAsInt());
+        JsonArray formats = modern.getAsJsonArray("formats");
+        assertEquals(84, formats.get(0).getAsInt());
+        assertEquals(104, formats.get(1).getAsInt());
+    }
+
+    @Test
+    void leavesOverlaysUntouchedForLegacyPackFormats() throws Exception {
+        String input = "{\"pack\":{\"description\":\"old\"},\"overlays\":{\"entries\":["
+                + "{\"directory\":\"overlay_1_21\",\"formats\":[34,46]}]}}";
+        GameMetaData metadata = new GameMetaData();
+        metadata.packFormat = 22;
+
+        JsonObject entry = convert(input, metadata)
+                .getAsJsonObject("overlays").getAsJsonArray("entries").get(0).getAsJsonObject();
+        assertFalse(entry.has("min_format"));
+        assertFalse(entry.has("max_format"));
+        assertEquals(34, entry.getAsJsonArray("formats").get(0).getAsInt());
+        assertEquals(46, entry.getAsJsonArray("formats").get(1).getAsInt());
     }
 
     @Test

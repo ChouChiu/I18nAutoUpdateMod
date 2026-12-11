@@ -159,9 +159,9 @@
       ],
       "versions": [
         {
-          "range": "[26.1,26.3]",
+          "range": "[26.1,26.5)",
           "minFormat": 84,
-          "maxFormat": 97
+          "maxFormat": 104
         }
       ]
     }
